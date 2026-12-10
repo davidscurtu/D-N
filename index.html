@@ -244,7 +244,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{yo=b.dataset.q;ls('yo',yo);pintaQuien()
 
 /* ---- capa de datos: Firebase o local ---- */
 let db=null;
-if(FIREBASE&&window.firebase){firebase.initializeApp(FIREBASE);db=firebase.firestore()}
+if(firebaseConfig&&window.firebase){firebase.initializeApp(firebaseConfig);db=firebase.firestore()}
 const cache={chat:[],fotos:[]};const subs={};
 function escucha(col,cb){
   if(db){db.collection(col).orderBy('t').onSnapshot(s=>{cache[col]=s.docs.map(d=>d.data());cb()})}
