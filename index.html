@@ -113,7 +113,7 @@ html,body{height:100%;margin:0;overflow:hidden;font-family:Jost,system-ui,sans-s
   <button class="atras" data-go="menu">← volver</button>
   <h2>Juegos</h2>
   <div class="grid">
-    <button class="card" data-go="banco"><svg viewBox="0 0 24 24"><path d="M4 10h16M4 14h16M6 14v5M18 14v5M6 10V6M18 10V6"/></svg>El banquito</button>
+    <button class="card" data-go="banco"><svg viewBox="0 0 24 24"><path d="M4 10h16M4 14h16M6 14v5M18 14v5M6 10V6M18 10V6"/></svg>El besito</button>
     <button class="card" data-go="parejas"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.6-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.4-7 10-7 10z"/></svg>Parejitas</button>
   </div>
 </div>
@@ -121,7 +121,7 @@ html,body{height:100%;margin:0;overflow:hidden;font-family:Jost,system-ui,sans-s
 <!-- EL BANQUITO -->
 <div class="s vista" id="banco">
   <button class="atras" data-go="juegos">← volver</button>
-  <h2>El banquito 💋</h2>
+  <h2>El besito </h2>
   <div class="wrap">
     <div id="lluvia"></div>
     <svg id="escena" viewBox="0 0 360 260" xmlns="http://www.w3.org/2000/svg">
@@ -164,13 +164,13 @@ html,body{height:100%;margin:0;overflow:hidden;font-family:Jost,system-ui,sans-s
     </svg>
   </div>
   <p id="estado" class="estado"></p>
-  <p class="nota">Mantén pulsado a tu personaje. El beso solo ocurre si los dos pulsáis a la vez 💞</p>
+  <p class="nota">Mantén pulsado. El beso solo ocurre si los dos pulsamos a la vez 💕</p>
 </div>
 
 <!-- PAREJITAS -->
 <div class="s vista" id="parejas">
   <button class="atras" data-go="juegos">← volver</button>
-  <h2>Parejitas 💞</h2>
+  <h2>Parejitas 💕</h2>
   <p id="info">Encuentra las parejas</p>
   <div id="tab"></div>
   <button class="btn" style="margin-top:18px" onclick="nuevoJuego()">Otra partida</button>
@@ -201,7 +201,7 @@ html,body{height:100%;margin:0;overflow:hidden;font-family:Jost,system-ui,sans-s
   <div class="paleta">
     <input type="range" id="grosor" min="2" max="30" value="6">
     <button class="btn" id="borrar">Borrar todo</button>
-    <button class="btn" id="aAlbum">Al álbum 💗</button>
+    <button class="btn" id="aAlbum">Al álbum 💕</button>
   </div>
 </div>
 
@@ -233,7 +233,7 @@ function ir(id){$$('.s').forEach(s=>s.classList.toggle('on',s.id===id));if(id===
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)ir(b.dataset.go)});
 
 /* ---- frases (cambian en cada visita) ---- */
-const frases=["Contigo, hasta lo normal se vuelve mi parte favorita del día.","Eres mi sitio tranquilo en medio de todo el ruido.","Gracias por quedarte, por reír conmigo y por ser tan tú.","Si el cielo tuviera forma de persona, se parecería a ti.","Cada día a tu lado es una pequeña casualidad que elegiría otra vez."];
+const frases=["Te amo y te amaré por siempre bby :)","Que Diosito nos cuide toda nuestra vida amor","Depilate","Te quiero mucho mucho mucho","Eres mi promesa y mi deseo de futuro favoirto","No se que haría sin ti iubi."];
 $('#entrada').onclick=()=>{let u=ls('ultima'),i;do{i=Math.floor(Math.random()*frases.length)}while(i===u&&frases.length>1);ls('ultima',i);$('#frase').textContent=frases[i];ir('pausa')};
 $('#pausa').onclick=()=>ir('menu');
 
