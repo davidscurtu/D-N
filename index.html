@@ -213,7 +213,14 @@ html,body{height:100%;margin:0;overflow:hidden;font-family:Jost,system-ui,sans-s
 /* ===== CONFIGURACIÓN (ver instrucciones) =====
    Pega aquí tu config de Firebase para que los mensajes y fotos
    se compartan entre los dos móviles. Sin ella, todo se guarda solo en este móvil. */
-const FIREBASE = null; // ejemplo: {apiKey:"...",authDomain:"...",projectId:"...",appId:"..."}
+const firebaseConfig = {
+  apiKey: "AIzaSyBlO5veZ7yQRyTxYkJ7Mm80BwGWQHUL2ig",
+  authDomain: "dnproject-b5c17.firebaseapp.com",
+  projectId: "dnproject-b5c17",
+  storageBucket: "dnproject-b5c17.firebasestorage.app",
+  messagingSenderId: "243304324815",
+  appId: "1:243304324815:web:5c2c349d7ee2e69ab561ba"
+};
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
