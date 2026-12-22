@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Atrápame</title>
+<meta name="claude:search" content="Juego 3D de escondite asimétrico en un bosque. Uno se hace pasar por un NPC y recoge 5 setas; el otro es un cazador con arco en primera persona que pierde cordura si mata inocentes. Después se hace de noche y el escondido se vuelve monstruo. Parecido a un hide and seek / prop hunt con terror.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d1a12;--ink:#f3ead8;--red:#d6453d;--gold:#e8c96a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{height:100%;margin:0;overflow:hidden;position:fixed;width:100%;touch-action:none;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;background:var(--bg);color:var(--ink);font-family:Jost,system-ui,sans-serif;background-color:#0d1a12}
+canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sc{touch-action:pan-y;position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;background:radial-gradient(circle at 50% 35%,#24402c,#0a120d);z-index:10;overflow:auto}
+.sc.on{display:flex}
+h1{font:italic 600 clamp(56px,16vw,110px) 'Cormorant Garamond',Georgia,serif;margin:0;text-shadow:0 0 30px #d6453d66}
+p{max-width:460px;line-height:1.45;margin:8px 0;opacity:.9}
+.row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin:16px 0}
+button.b{touch-action:manipulation;font:500 18px Jost,sans-serif;color:var(--ink);background:#ffffff12;border:1px solid #ffffff44;border-radius:16px;padding:16px 22px;width:210px;cursor:pointer}
+button.b:active{transform:scale(.97)}button.b small{display:block;font-weight:400;opacity:.75;margin-top:4px;font-size:13px}
+#hud{position:absolute;top:calc(10px + env(safe-area-inset-top));left:12px;z-index:5;pointer-events:none}
+.bar{width:180px;height:17px;background:#0008;border-radius:9px;position:relative;overflow:hidden;margin:4px 0;display:none}
+.bar i{position:absolute;inset:0 auto 0 0;width:100%;background:var(--c);transition:width .15s}
+.bar span{position:absolute;inset:0;font-size:11px;text-align:center;line-height:17px;text-shadow:0 1px 2px #000}
+#msg{position:absolute;top:18%;left:0;right:0;text-align:center;font:italic 600 clamp(22px,5vw,34px) 'Cormorant Garamond',Georgia,serif;text-shadow:0 2px 10px #000;opacity:0;transition:opacity .3s;z-index:5;pointer-events:none;padding:0 20px}
+#vig{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 160px 50px #c00;opacity:0;z-index:4}
+#cross{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border:2px solid #fff9;border-radius:50%;z-index:4;display:none;pointer-events:none}
+#mm{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;width:110px;height:110px;border-radius:10px;z-index:5;display:none;border:1px solid #fff4}
+#tc{display:none}.touch #tc{display:block}
+#joy{position:absolute;left:18px;bottom:calc(22px + env(safe-area-inset-bottom));width:120px;height:120px;border-radius:50%;background:#ffffff1c;border:1px solid #fff5;z-index:6;touch-action:none}
+#stk{position:absolute;left:40px;top:40px;width:40px;height:40px;border-radius:50%;background:#fff8;pointer-events:none}
+#lk{position:absolute;right:0;top:0;width:55%;height:100%;z-index:3;touch-action:none}
+.tb{position:absolute;right:20px;width:76px;height:76px;border-radius:50%;background:#d6453d99;border:1px solid #fff7;z-index:6;font-size:30px;display:flex;align-items:center;justify-content:center;touch-action:none}
+#bi{bottom:calc(195px + env(safe-area-inset-bottom));width:60px;height:60px;background:#8064a299;font-size:24px}
+#bf{bottom:calc(30px + env(safe-area-inset-bottom))}#bs{bottom:calc(120px + env(safe-area-inset-bottom));width:60px;height:60px;background:#e8c96a99;font-size:24px}
+
+#ex{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:7;font:500 14px Jost,sans-serif;color:var(--ink);background:#000a;border:1px solid #fff5;border-radius:20px;padding:11px 18px;touch-action:manipulation;white-space:nowrap}
+#rot{display:none;position:absolute;inset:0;z-index:20;background:#0a120df2;align-items:center;justify-content:center;text-align:center;font:italic 600 30px 'Cormorant Garamond',Georgia,serif;padding:30px}
+body:not(.ing) :is(#hud,#ex,#tc,#vig,#msg,#mm,#cross){display:none!important}
+@media(orientation:portrait){body.touch.ing #rot{display:flex}}
+</style></head><body>
+<canvas id="c"></canvas><div id="vig"></div><div id="cross"></div><canvas id="mm" width="110" height="110"></canvas>
+<div id="hud">
+<div class="bar" id="san" style="--c:#7aa7ff"><i></i><span>Cordura del cazador</span></div>
+<div class="bar" id="set" style="--c:#d6453d"><i></i><span id="st">Setas 0/5</span></div>
+<div class="bar" id="sus" style="--c:#e8a23a"><i></i><span>Sospecha</span></div>
+<div class="bar" id="mon" style="--c:#a02030"><i></i><span>Vida del monstruo</span></div>
+<div class="bar" id="hp" style="--c:#6fd07a"><i></i><span>Vida del cazador</span></div>
+</div>
+<div id="msg"></div><button id="ex">✕ Salir</button><div id="rot">↻ Gira el móvil<br>y juega en horizontal</div>
+<div id="tc"><div id="lk"></div><div id="joy"><div id="stk"></div></div><div class="tb" id="bs">⚡</div><div class="tb" id="bi">👻</div><div class="tb" id="bf">🏹</div></div>
+<div class="sc on" id="menu">
+<a href="index.html" style="position:absolute;top:calc(14px + env(safe-area-inset-top));left:16px;color:var(--ink);opacity:.8;text-decoration:none">← volver</a><h1>Atrápame</h1>
+<p>Un bosque, dos roles. Uno se esconde entre los aldeanos; el otro lo caza con un arco… hasta que cae la noche.</p>
+<div class="row">
+<button class="b" data-r="h">🍄 Esconderme<small>3ª persona · recoge 5 setas sin que te descubran</small></button>
+<button class="b" data-r="k">🏹 Cazar<small>1ª persona · encuentra al impostor</small></button>
+<button class="b" data-r="on" style="width:100%;max-width:440px">👫 Online con N / D<small>Jugamos los dos, cada uno en su móvil</small></button>
+</div>
+<p style="font-size:13px;opacity:.65">PC: WASD mover · ratón mirar · clic disparar/atacar · Shift correr · Q invisible (monstruo)<br>Móvil: joystick, arrastra a la derecha para mirar<br>En solitario, el otro rol lo juega la IA.</p>
+</div>
+<div class="sc" id="lob"><h1 style="font-size:clamp(40px,10vw,70px)">Online</h1><p id="lobS">Conectando…</p><div class="row" id="lobW"><button class="b" data-w="D">Soy D</button><button class="b" data-w="N">Soy N</button></div><div class="row" id="lobB" style="display:none"><button class="b" data-lr="h">🍄 Yo me escondo<small>el otro será el cazador</small></button><button class="b" data-lr="k">🏹 Yo cazo<small>el otro se esconde</small></button></div><button class="b" id="lobX" style="width:auto">← Volver</button></div>
+<div class="sc" id="end"><h1 id="et" style="font-size:clamp(40px,10vw,76px)"></h1><p id="es"></p><div class="row"><button class="b" id="again">Otra vez</button><button class="b" id="tomenu">Menú</button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const $=i=>document.getElementById(i),R=Math.random,B=58,PI=Math.PI,V3=THREE.Vector3,UP=new V3(0,1,0);
+const rn=(a,b)=>a+R()*(b-a),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),mat=c=>new THREE.MeshLambertMaterial({color:c,side:THREE.DoubleSide});
+const ren=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,1.75));
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(70,1,.1,150);cam.rotation.order='YXZ';sc.add(cam);
+function rs(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',rs);rs();
+const amb=new THREE.AmbientLight(0xffffff,.8),sun=new THREE.DirectionalLight(0xfff2d0,.8),torch=new THREE.PointLight(0xffd9a0,0,30);
+sun.position.set(30,50,20);sc.add(amb,sun);cam.add(torch);
+function day(){sc.background=new THREE.Color(0x9fd3e6);sc.fog=new THREE.Fog(0x9fd3e6,20,90);amb.color.set(0xffffff);amb.intensity=.8;sun.color.set(0xfff2d0);sun.intensity=.8;torch.intensity=0}
+const gr=new THREE.Mesh(new THREE.PlaneGeometry(170,170),mat(0x3f7d3a));gr.rotation.x=-PI/2;sc.add(gr);
+const mkr=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},sr=mkr(777);
+const trees=[];for(let i=0;i<170;i++)trees.push([-B+sr()*2*B,-B+sr()*2*B]);for(let i=-B;i<=B;i+=4)trees.push([i,-B-1],[i,B+1],[-B-1,i],[B+1,i]);
+{const tk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.25,.35,2.4,6),mat(0x5a3d26),trees.length),cr=new THREE.InstancedMesh(new THREE.ConeGeometry(1.7,4.5,7),mat(0x1f5a2c),trees.length),o=new THREE.Object3D();
+trees.forEach((t,i)=>{const s=rn(.8,1.4);o.position.set(t[0],1.2*s,t[1]);o.scale.set(s,s,s);o.updateMatrix();tk.setMatrixAt(i,o.matrix);o.position.y=4*s;o.updateMatrix();cr.setMatrixAt(i,o.matrix)});sc.add(tk,cr)}
+const COL=[0xc0504d,0x4f81bd,0x9bbb59,0xf79646,0x8064a2,0x4bacc6,0xd8c3a5,0xeeeeee];
+let W,G,npcs,hid,hun,setas,arrows,fire=false,look={y:0,p:0};const keys={},T={mx:0,my:0,sprint:false};
+function person(c){const g=new THREE.Group(),b=new THREE.Mesh(new THREE.CylinderGeometry(.3,.38,1.1,10),mat(c)),h=new THREE.Mesh(new THREE.SphereGeometry(.26,12,10),mat(0xf1c9a5)),
+n=new THREE.Mesh(new THREE.BoxGeometry(.08,.08,.12),mat(0xd8a888)),l=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.4,8),mat(0x3a3a4a));
+b.position.y=.75;h.position.y=1.55;n.position.set(0,1.52,.26);l.position.y=.2;g.add(b,h,n,l);g.userData={b,h};W.add(g);return g}
+function seta(){const g=new THREE.Group(),s=new THREE.Mesh(new THREE.CylinderGeometry(.08,.11,.3,8),mat(0xf3ead8)),c=new THREE.Mesh(new THREE.SphereGeometry(.22,10,6,0,PI*2,0,PI/2),mat(0xe0302c));
+s.position.y=.15;c.position.y=.3;g.add(s,c);g.scale.setScalar(1.7);W.add(g);return g}
+function mv(e,dx,dz){e.x+=dx;e.z+=dz;for(const t of trees){const ex=e.x-t[0],ez=e.z-t[1],d=Math.hypot(ex,ez);if(d<.9&&d>0){e.x=t[0]+ex/d*.9;e.z=t[1]+ez/d*.9}}e.x=cl(e.x,-B,B);e.z=cl(e.z,-B,B)}
+function walk(e,tx,tz,sp,dt){const dx=tx-e.x,dz=tz-e.z,d=Math.hypot(dx,dz);if(d>.01){const k=Math.min(sp*dt,d)/d;mv(e,dx*k,dz*k);e.g.rotation.y=Math.atan2(dx,dz)}return d}
+function iv(){return{x:(keys.KeyD?1:0)-(keys.KeyA?1:0)+T.mx,y:(keys.KeyW?1:0)-(keys.KeyS?1:0)+T.my}}
+function pmove(e,sp,dt){const v=iv(),L=Math.hypot(v.x,v.y);if(L>1){v.x/=L;v.y/=L}const s=Math.sin(look.y),c=Math.cos(look.y),
+dx=(-s*v.y+c*v.x)*sp*dt,dz=(-c*v.y-s*v.x)*sp*dt;mv(e,dx,dz);if(e.g&&L>.1)e.g.rotation.y=Math.atan2(dx,dz);return L>.1}
+let mt;function msg(t,ms=2600){const m=$('msg');m.textContent=t;m.style.opacity=1;clearTimeout(mt);mt=setTimeout(()=>m.style.opacity=0,ms)}
+function tr(a,b){const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),new THREE.LineBasicMaterial({color:0xffee99}));sc.add(l);setTimeout(()=>sc.remove(l),130)}
+function start(role,o){o=o||{};const sd=o.seed||Math.floor(R()*1e9),q=mkr(sd);RM=null;document.body.classList.add('ing');if('ontouchstart' in window){try{document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}$('lob').classList.remove('on');if(W)sc.remove(W);W=new THREE.Group();sc.add(W);day();
+G={role,night:false,san:100,got:0,mhp:5,inv:0,icd:0,hhp:5,susp:0,cd:0,mcd:0,dmg:0,over:false,on:!!o.on,host:!o.on||!!o.host,nt:0,st:0};arrows=[];npcs=[];setas=[];
+for(let i=0;i<26;i++){const x=rn(-50,50),z=rn(-50,50);npcs.push({g:person(COL[i%8]),x,z,tx:x,tz:z,t:rn(0,3),idle:true,alive:true})}
+for(let i=0;i<10;i++){let x,z;do{x=-50+q()*100;z=-50+q()*100}while(trees.some(t=>Math.hypot(t[0]-x,t[1]-z)<2));setas.push({g:seta(),x,z,on:true});setas[i].g.position.set(x,0,z)}
+hid={g:person(COL[sd%8]),x:rn(-35,35),z:rn(15,40),t:rn(3,6),idle:false};
+hun={x:rn(-20,20),z:-30,t:2.5,tg:null,aim:0,sh:1};
+if(role=='h'){hun.g=person(0x2f5d3a);const bow=new THREE.Mesh(new THREE.TorusGeometry(.5,.04,6,12,PI),mat(0x6b4a2a));bow.position.set(.45,1.1,.25);bow.rotation.z=-PI/2;hun.g.add(bow);hun.l=new THREE.PointLight(0xffc070,0,18);hun.l.position.y=2;hun.g.add(hun.l);look={y:PI,p:.35}}else look={y:0,p:0};
+$('menu').classList.remove('on');$('end').classList.remove('on');$('cross').style.display=role=='k'?'block':'none';$('mm').style.display=role=='h'?'block':'none';
+$('st').textContent='Setas 0/5';hudm();msg(role=='h'?'Mézclate. Recoge 5 setas 🍄':'Encuentra al impostor entre los aldeanos',4500);
+if(!('ontouchstart' in window))$('c').requestPointerLock&&$('c').requestPointerLock()}
+function hudm(){const h=G.role=='h',d=!G.night;const sh=(i,v)=>$(i).style.display=v?'block':'none';sh('san',d);sh('set',h&&d);sh('sus',h&&d&&!G.on);sh('mon',!d);sh('hp',!d);$('bs').style.display=h?'flex':'none';$('bi').style.display=h&&!d?'flex':'none';$('bf').textContent=h?(d?'':'👹'):'🏹';if(h&&d)$('bf').style.display='none';else $('bf').style.display='flex'}
+const P=(i,v)=>$(i).firstChild.style.width=cl(v,0,100)+'%';
+function end(w,t,s){if(G.over)return;G.over=true;document.exitPointerLock&&document.exitPointerLock();$('et').textContent=t;$('es').textContent=s;$('end').classList.add('on')}
+function kill(n){n.alive=false;n.g.rotation.z=PI/2;n.g.position.y=.35;G.san=Math.max(0,G.san-10);if(G.role=='k')msg('Era un inocente… pierdes cordura',1800);if(G.san<=0){msg('😵 El cazador pierde la cabeza…',3000);trans()}}
+function got(){G.got++;$('st').textContent='Setas '+G.got+'/5';msg(G.role=='h'?'🍄 '+G.got+'/5':'Una seta ha desaparecido…',1200);if(G.got>=5){msg('🍄 ¡Las 5 setas! Algo despierta…',3000);trans()}}
+function trans(){if(G.night)return;G.night=true;G.cd=0;sc.background=new THREE.Color(0x050914);sc.fog=new THREE.Fog(0x050914,4,55);amb.color.set(0x5566aa);amb.intensity=.4;sun.color.set(0x7788cc);sun.intensity=.25;
+npcs.forEach(n=>n.g.visible=false);setas.forEach(s=>s.g.visible=false);const g=hid.g,u=g.userData;g.scale.setScalar(1.8);u.b.material.color.set(0x1a0d10);u.h.material.color.set(0x2a1a1a);
+[-.1,.1].forEach(x=>{const e=new THREE.Mesh(new THREE.SphereGeometry(.05,6,6),new THREE.MeshBasicMaterial({color:0xff2200}));e.position.set(x,1.58,.23);g.add(e)});
+const L=new THREE.PointLight(0xff2200,.8,12);L.position.y=1.5;g.add(L);if(G.role=='k')torch.intensity=1.4;else hun.l.intensity=1.3;
+setTimeout(()=>msg(G.role=='h'?'🌙 Eres el monstruo. ⚡ corre, 👻 (o Q) invisible':'🌙 ¡Es un monstruo! 5 flechazos para abatirlo',4000),600);hudm()}
+function aiHunterDay(dt){const H=hun;if(!H.tg){H.t-=dt;if(H.t>0)return;const L=npcs.filter(n=>n.alive).map(n=>[n,1]);L.push([hid,.5+G.susp/9]);let tot=0;L.forEach(a=>tot+=a[1]);let r=R()*tot;for(const a of L){r-=a[1];if(r<=0){H.tg=a[0];break}}H.tg=H.tg||L[0][0];H.aim=0;return}
+const d=Math.hypot(H.tg.x-H.x,H.tg.z-H.z);if(d>9){walk(H,H.tg.x,H.tg.z,3.8,dt);H.aim=0}else{H.aim+=dt;H.g.rotation.y=Math.atan2(H.tg.x-H.x,H.tg.z-H.z);
+if(H.aim>1){tr(new V3(H.x,1.4,H.z),new V3(H.tg.x,1.2,H.tg.z));if(H.tg===hid)return end(false,'Te han descubierto','El cazador te ha clavado una flecha.');kill(H.tg);H.tg=null;H.t=rn(3,5)}}}
+function aiHunterNight(dt){const H=hun,dx=hid.x-H.x,dz=hid.z-H.z,d=Math.hypot(dx,dz)||1;let mx,mz,sp=4;if(d<10){mx=-dx/d;mz=-dz/d;sp=5}else if(d>17){mx=dx/d;mz=dz/d}else{mx=-dz/d;mz=dx/d}
+mv(H,mx*sp*dt,mz*sp*dt);H.g.rotation.y=Math.atan2(dx,dz);H.sh-=dt;if(H.sh<=0&&d<28&&G.inv<=0){H.sh=1;tr(new V3(H.x,1.4,H.z),new V3(hid.x,1.6,hid.z));if(R()<.75){G.mhp--;msg('¡Te han dado!',700);G.dmg=.4;if(G.mhp<=0)end(false,'El monstruo ha caído','Cinco flechas. Fin de la noche.')}}}
+function aiHider(dt){const H=hid;H.t-=dt;if(H.idle){if(H.t<=0){H.idle=false;H.t=rn(4,9)}return}let b=null,bd=1e9;setas.forEach(s=>{if(s.on){const d=Math.hypot(s.x-H.x,s.z-H.z);if(d<bd){bd=d;b=s}}});if(!b)return;
+const d=walk(H,b.x,b.z,2.3,dt);if(d<1.2){b.on=false;b.g.visible=false;got()}else if(H.t<=0){H.idle=true;H.t=rn(1,3)}}
+function monsterAI(dt){const d=Math.hypot(hun.x-hid.x,hun.z-hid.z);if(d>8&&d<25)invis();if(d>2)walk(hid,hun.x,hun.z,d>14?7:5.2,dt);else{hid.g.rotation.y=Math.atan2(hun.x-hid.x,hun.z-hid.z);if(G.mcd<=0&&G.inv<=0){G.mcd=1.2;G.hhp--;G.dmg=.7;msg('¡Te ha golpeado!',800);if(G.hhp<=0)end(false,'El monstruo te ha devorado','La noche es suya.')}}}
+function shoot(){G.cd=.5;const d=new V3(0,0,-1).applyQuaternion(cam.quaternion),m=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,.8,4),mat(0xeeddaa));W.add(m);const p0=cam.position.clone().addScaledVector(d,.6).add(new V3(0,-.15,0)),v0=d.multiplyScalar(42);arrows.push({p:p0,v:v0,m});if(G.on)netSend({t:'ar',p:[p0.x,p0.y,p0.z],v:[v0.x,v0.y,v0.z]})}
+function updArrows(dt){for(let i=arrows.length-1;i>=0;i--){const a=arrows[i];let dead=false;
+for(let s=0;s<3&&!dead&&!G.over;s++){const h=dt/3;a.p.addScaledVector(a.v,h);a.v.y-=8*h;
+if(a.p.y<0||Math.abs(a.p.x)>B+2||Math.abs(a.p.z)>B+2){dead=true;break}
+for(const t of trees)if(Math.abs(t[0]-a.p.x)<.45&&Math.abs(t[1]-a.p.z)<.45&&a.p.y<5){dead=true;break}
+if(dead)break;
+if(a.vis)continue;
+if(!G.night){for(const n of npcs)if(n.alive&&Math.hypot(n.x-a.p.x,n.z-a.p.z)<.6&&a.p.y<1.9){A({t:'kill',i:npcs.indexOf(n)});dead=true;break}
+if(!dead&&Math.hypot(hid.x-a.p.x,hid.z-a.p.z)<.6&&a.p.y<1.9){dead=true;A({t:'catch'})}}
+else if(Math.hypot(hid.x-a.p.x,hid.z-a.p.z)<1&&a.p.y<3.3){dead=true;A({t:'mh'})}}
+if(dead){W.remove(a.m);arrows.splice(i,1)}else{a.m.position.copy(a.p);a.m.quaternion.setFromUnitVectors(UP,a.v.clone().normalize())}}}
+function invis(){if(!G.night||G.icd>0)return;G.inv=5;G.icd=20;msg('👻 Invisible 5 s: no puedes atacar',1800);if(G.on&&!G.host)netSend({t:'inv'})}
+function upd(dt){G.inv=Math.max(0,G.inv-dt);G.icd-=dt;const d=!G.night,h=G.role=='h';G.cd-=dt;G.mcd-=dt;G.dmg=Math.max(0,G.dmg-dt*.8);
+if(h){if(d){const spr=T.sprint||keys.ShiftLeft||keys.ShiftRight,m=pmove(hid,spr?4.4:2.3,dt);G.susp=cl(G.susp+(m?(spr?30:2.5):-14)*dt,0,100);
+setas.forEach((s,i)=>{if(s.on&&!s.pend&&Math.hypot(s.x-hid.x,s.z-hid.z)<1.3){s.pend=1;A({t:'seta',i})}});if(!G.on)aiHunterDay(dt)}
+else{pmove(hid,T.sprint||keys.ShiftLeft||keys.ShiftRight?8.4:5.6,dt);if(keys.KeyQ||T.inv)invis();if((fire||keys.Space)&&G.cd<=0&&G.inv<=0){G.cd=.8;A({t:'atk'})}if(!G.on)aiHunterNight(dt)}}
+else{pmove(hun,d?4.5:5.5,dt);if(fire&&G.cd<=0)shoot();if(!G.on){if(d)aiHider(dt);else monsterAI(dt)}}
+if(G.on){const e=h?hun:hid;if(RM){if(Math.hypot(RM.x-e.x,RM.z-e.z)>6){e.x=RM.x;e.z=RM.z}else{const k=Math.min(1,dt*14);e.x+=(RM.x-e.x)*k;e.z+=(RM.z-e.z)*k}if(e.g)e.g.rotation.y=RM.r}
+G.nt-=dt;if(G.nt<=0){G.nt=.05;const me=h?hid:hun;netSend({t:'p',x:+me.x.toFixed(2),z:+me.z.toFixed(2),r:h?+hid.g.rotation.y.toFixed(2):+(look.y+PI).toFixed(2)})}
+if(G.host){G.st-=dt;if(G.st<=0){G.st=.09;netSend({t:'st',n:npcs.map(n=>[+n.x.toFixed(1),+n.z.toFixed(1),n.alive?1:0]),s:setas.map(s=>s.on?1:0).join(''),g:[G.san,G.got,G.night?1:0,G.mhp,G.hhp,+G.inv.toFixed(1)]})}}}
+if(d){if(G.host){for(const n of npcs){if(!n.alive)continue;n.t-=dt;if(n.idle){if(n.t<=0){n.idle=false;n.tx=cl(n.x+rn(-25,25),-B,B);n.tz=cl(n.z+rn(-25,25),-B,B);n.t=rn(5,12)}}else if(walk(n,n.tx,n.tz,2.3,dt)<.5||n.t<=0){n.idle=true;n.t=rn(1,4)}}}
+else for(const n of npcs){if(n.sx==null)continue;const k=Math.min(1,dt*10),dx=n.sx-n.x,dz=n.sz-n.z;n.x+=dx*k;n.z+=dz*k;if(n.alive&&Math.hypot(dx,dz)>.02)n.g.rotation.y=Math.atan2(dx,dz)}}
+updArrows(dt);
+if(G.night){const v=G.inv>0;if(G.role=='k')hid.g.visible=!v;else hid.g.traverse(o=>{if(o.material){o.material.transparent=v;o.material.opacity=v?.3:1}})}
+for(const e of npcs.concat([hid,hun])){if(e.g)e.g.position.set(e.x,e.g.position.y,e.z)}
+if(G.role=='h'){const s=hid.g.scale.x,dd=5*s,cp=Math.cos(look.p);cam.position.set(hid.x+Math.sin(look.y)*dd*cp,1.4*s+Math.sin(look.p)*dd,hid.z+Math.cos(look.y)*dd*cp);cam.lookAt(hid.x,1.3*s,hid.z)}
+else{cam.position.set(hun.x,1.65,hun.z);cam.rotation.set(look.p,look.y,0)}
+$('vig').style.opacity=Math.min(1,G.dmg+(G.role=='k'&&d?(1-G.san/100)*.85:0));
+P('san',G.san);P('set',G.got*20);P('sus',G.susp);P('mon',G.mhp*20);P('hp',G.hhp*20);if(G.role=='h')mmap()}
+function mmap(){const c=$('mm').getContext('2d'),q=x=>(x+B)/(2*B)*110;c.fillStyle='#000a';c.fillRect(0,0,110,110);
+if(!G.night){c.fillStyle='#f55';setas.forEach(s=>{if(s.on)c.fillRect(q(s.x)-2,q(s.z)-2,4,4)})}else{c.fillStyle='#ffd070';c.fillRect(q(hun.x)-2,q(hun.z)-2,5,5)}
+c.fillStyle='#fff';c.beginPath();c.arc(q(hid.x),q(hid.z),3.5,0,7);c.fill()}
+
+/* ---- online: acciones con autoridad en el anfitrión (D) ---- */
+function fin(w,s){if(G.over)return;if(G.on)netSend({t:'end',w,s});end(G.role==w,G.role==w?'¡Has ganado!':'Has perdido',s)}
+function apply(m){if(G.over)return;
+if(m.t=='kill'){const n=npcs[m.i];if(n&&n.alive&&!G.night)kill(n)}
+else if(m.t=='catch'){if(!G.night)fin('k','Era el impostor entre los aldeanos.')}
+else if(m.t=='seta'){const s=setas[m.i];if(s&&s.on&&!G.night){s.on=false;s.g.visible=false;got()}}
+else if(m.t=='mh'){if(G.night){G.mhp--;msg(G.role=='k'?'¡Impacto! '+G.mhp+' restantes':'¡Te han dado!',700);if(G.mhp<=0)fin('k','Cinco flechas: el monstruo ha caído.')}}
+else if(m.t=='inv'){if(G.night)G.inv=5}
+else if(m.t=='atk'){if(G.night&&G.inv<=0&&G.mcd<=0&&Math.hypot(hun.x-hid.x,hun.z-hid.z)<3.4){G.mcd=.8;G.hhp--;G.dmg=.7;msg(G.role=='h'?'¡Garra! '+G.hhp+' vidas':'¡Te ha golpeado!',700);if(G.hhp<=0)fin('h','La noche es suya.')}}}
+const A=m=>G.on&&!G.host?netSend(m):apply(m);
+function stSync(m){const g=m.g;if(!G.sy){G.sy=1;npcs.forEach((n,i)=>{if(m.n[i]){n.x=m.n[i][0];n.z=m.n[i][1]}})}
+npcs.forEach((n,i)=>{const p=m.n[i];if(!p)return;n.sx=p[0];n.sz=p[1];if(!p[2]&&n.alive){n.alive=false;n.g.rotation.z=PI/2;n.g.position.y=.35}});
+setas.forEach((s,i)=>{if(m.s[i]=='0'&&s.on){s.on=false;s.g.visible=false}});
+if(g[0]<G.san&&G.role=='k')msg('Era un inocente… pierdes cordura',1800);
+if(g[1]>G.got){$('st').textContent='Setas '+g[1]+'/5';msg(G.role=='h'?'🍄 '+g[1]+'/5':'Una seta ha desaparecido…',1200)}
+if(g[3]<G.mhp)msg(G.role=='k'?'¡Impacto! '+g[3]+' restantes':'¡Te han dado!',700);
+if(g[4]<G.hhp){G.dmg=.7;msg(G.role=='k'?'¡Te ha golpeado!':'¡Garra! '+g[4]+' vidas',800)}
+if(G.role=='k')G.inv=g[5];G.san=g[0];G.got=g[1];G.mhp=g[3];G.hhp=g[4];if(g[2]&&!G.night)trans()}
+function onNet(m){if(m.t=='go'){last=m.hr=='h'?'k':'h';return start(last,{on:1,host:0,seed:m.seed})}if(!G)return;
+if(m.t=='p')RM=m;else if(m.t=='end')end(G.role==m.w,G.role==m.w?'¡Has ganado!':'Has perdido',m.s);
+else if(G.over)return;
+else if(m.t=='ar'){const e=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,.8,4),mat(0xeeddaa));W.add(e);arrows.push({p:new V3(...m.p),v:new V3(...m.v),m:e,vis:1})}
+else if(m.t=='st'){if(!G.host)stSync(m)}else if(G.host)apply(m)}
+/* ---- online: WebRTC con Firebase solo para presentarse (igual que en D&N) ---- */
+let db=null,pc=null,dc=null,rtcUn=null,hi=null,myHello='',seenHello='',offId='',seenOff='',ME='D',RM=null;
+try{firebase.initializeApp({
+  apiKey: "AIzaSyBlO5veZ7yQRyTxYkJ7Mm80BwGWQHUL2ig",
+  authDomain: "dnproject-b5c17.firebaseapp.com",
+  projectId: "dnproject-b5c17",
+  storageBucket: "dnproject-b5c17.firebasestorage.app",
+  messagingSenderId: "243304324815",
+  appId: "1:243304324815:web:5c2c349d7ee2e69ab561ba"
+});db=firebase.firestore()}catch(e){}
+const rtcRef=()=>db.collection('juego').doc('atrapamertc'),rid=()=>Math.random().toString(36).slice(2,10);
+function netSend(o){if(dc&&dc.readyState==='open'&&(dc.bufferedAmount<65536||(o.t!='p'&&o.t!='st'))){try{dc.send(JSON.stringify(o))}catch(e){}}}
+function netClose(){clearInterval(hi);if(rtcUn){rtcUn();rtcUn=null}try{dc&&dc.close()}catch(e){}try{pc&&pc.close()}catch(e){}dc=pc=null}
+function newPc(){try{pc&&pc.close()}catch(e){}pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]});const c=pc;c.onconnectionstatechange=()=>{if(c===pc&&c.connectionState=='failed')$('lobS').textContent='Vuestras redes no se ven. Probad los dos en la misma wifi.'};return pc}
+function wire(c){dc=c;c.onmessage=e=>{try{onNet(JSON.parse(e.data))}catch(x){console.warn(x)}};
+c.onopen=()=>{$('lobS').textContent=ME=='D'?'¡Conectados! Elige tu rol:':'¡Conectados! D está eligiendo los roles…';$('lobB').style.display=ME=='D'?'flex':'none'};
+c.onclose=()=>{if(G&&G.on&&!G.over)end(false,'Conexión perdida','El otro jugador se ha desconectado.')}}
+const iceDone=p=>new Promise(ok=>{if(p.iceGatheringState==='complete')return ok();const t=setTimeout(ok,2500);p.addEventListener('icegatheringstatechange',()=>{if(p.iceGatheringState==='complete'){clearTimeout(t);ok()}})});
+function connect(who){if(!db||!window.RTCPeerConnection){alert('El modo online necesita Firebase y WebRTC (ábrelo desde tu página de GitHub, no desde una vista previa).');return}
+ME=who;$('lobW').style.display='none';
+netClose();seenHello=seenOff='';$('menu').classList.remove('on');$('lob').classList.add('on');$('lobB').style.display='none';
+$('lobS').textContent=ME=='D'?'Eres D. Pídele a N que abra Atrápame → Online…':'Eres N. Buscando a D…';
+rtcUn=rtcRef().onSnapshot(async s=>{if(s.metadata.fromCache)return;const x=s.data()||{};try{
+if(ME=='D'){if(x.hello&&x.hello!==seenHello){seenHello=x.hello;const p=newPc(),id=offId=rid();wire(p.createDataChannel('j'));
+await p.setLocalDescription(await p.createOffer());await iceDone(p);if(pc!==p)return;await rtcRef().set({off:p.localDescription.sdp,oid:id,para:x.hello},{merge:true})}
+else if(x.aid&&x.aid===offId&&pc&&pc.signalingState==='have-local-offer')await pc.setRemoteDescription({type:'answer',sdp:x.ans})}
+else if(x.para===myHello&&x.oid&&x.oid!==seenOff){seenOff=x.oid;const p=newPc();p.ondatachannel=e=>wire(e.channel);
+await p.setRemoteDescription({type:'offer',sdp:x.off});await p.setLocalDescription(await p.createAnswer());await iceDone(p);if(pc!==p)return;await rtcRef().set({ans:p.localDescription.sdp,aid:x.oid},{merge:true})}
+}catch(e){console.warn('p2p',e);$('lobS').textContent='Error al conectar: '+e.message}},e=>{$('lobS').textContent='Firebase no deja conectar: '+e.code});
+if(ME=='N'){const h=()=>{if(dc&&dc.readyState=='open')return;myHello=rid();rtcRef().set({hello:myHello},{merge:true}).catch(e=>{$('lobS').textContent='Firebase no deja conectar: '+e.code})};h();hi=setInterval(h,15000)}}
+document.querySelectorAll('[data-lr]').forEach(b=>b.onclick=()=>{const r=b.dataset.lr,sd=Math.floor(R()*1e9);netSend({t:'go',hr:r,seed:sd});last=r;start(r,{on:1,host:1,seed:sd})});
+document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>connect(b.dataset.w));
+$('lobX').onclick=()=>{netClose();$('lob').classList.remove('on');$('menu').classList.add('on')};
+const clk=new THREE.Clock();(function f(){requestAnimationFrame(f);const dt=Math.min(clk.getDelta(),.05);if(G&&!G.over)upd(dt);ren.render(sc,cam)})();
+document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{if(b.dataset.r=='on'){$('menu').classList.remove('on');$('lob').classList.add('on');$('lobW').style.display='flex';$('lobB').style.display='none';$('lobS').textContent='¿Quién eres? Cada móvil elige uno distinto.';return}last=b.dataset.r;start(last)});var last='h';
+$('again').onclick=()=>{if(G&&G.on){$('end').classList.remove('on');$('lob').classList.add('on')}else start(last)};function leave(){netClose();G=null;fire=false;T.mx=T.my=0;try{document.exitPointerLock()}catch(e){}document.body.classList.remove('ing');['end','lob'].forEach(i=>$(i).classList.remove('on'));$('menu').classList.add('on')}
+$('tomenu').onclick=leave;let exT=0;$('ex').onclick=()=>{if(!exT){exT=1;$('ex').textContent='¿Salir? Toca otra vez';setTimeout(()=>{exT=0;$('ex').textContent='✕ Salir'},2500);return}exT=0;$('ex').textContent='✕ Salir';leave()};
+['gesturestart','gesturechange','gestureend','contextmenu','dblclick'].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+addEventListener('keydown',e=>{keys[e.code]=true});addEventListener('keyup',e=>{keys[e.code]=false});
+addEventListener('mousemove',e=>{if(document.pointerLockElement&&G&&!G.over){look.y-=e.movementX*.0025;const k=G.role=='h'?1:-1;look.p=G.role=='h'?cl(look.p+e.movementY*.0025,.05,1.2):cl(look.p-e.movementY*.0025,-1.4,1.4)}});
+addEventListener('mousedown',e=>{if(G&&!G.over&&!document.pointerLockElement&&!('ontouchstart' in window))$('c').requestPointerLock();fire=true});addEventListener('mouseup',()=>fire=false);
+if('ontouchstart' in window){document.body.classList.add('touch');const J=$('joy'),S=$('stk');
+const jm=e=>{const r=J.getBoundingClientRect(),dx=cl((e.clientX-r.left-60)/50,-1,1),dy=cl((e.clientY-r.top-60)/50,-1,1);T.mx=dx;T.my=-dy;S.style.transform=`translate(${dx*30}px,${dy*30}px)`};
+J.onpointerdown=e=>{J.setPointerCapture(e.pointerId);jm(e)};J.onpointermove=e=>{if(e.buttons||e.pressure)jm(e)};J.onpointerup=()=>{T.mx=T.my=0;S.style.transform=''};
+let lx,ly;const L=$('lk');L.onpointerdown=e=>{L.setPointerCapture(e.pointerId);lx=e.clientX;ly=e.clientY};
+L.onpointermove=e=>{if(lx==null||!G)return;look.y-=(e.clientX-lx)*.006;const dy=e.clientY-ly;look.p=G.role=='h'?cl(look.p+dy*.005,.05,1.2):cl(look.p-dy*.005,-1.4,1.4);lx=e.clientX;ly=e.clientY};L.onpointerup=()=>lx=null;
+const bt=(id,on,off)=>{$(id).onpointerdown=on;$(id).onpointerup=$(id).onpointercancel=off};bt('bf',()=>fire=true,()=>fire=false);bt('bi',()=>T.inv=true,()=>T.inv=false);bt('bs',()=>T.sprint=true,()=>T.sprint=false)}
+</script></body></html>
